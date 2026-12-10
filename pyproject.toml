@@ -39,6 +39,7 @@ dev = [
     "sqlfluff",
     "sqlfluff-templater-dbt",
     "dbt-coverage",
+    "pytest",
 ]
 
 [project.scripts]
@@ -47,6 +48,8 @@ update-infisical = "dbt_platform_tooling.setup_tools:update_infisical_app"
 attach-precommit-hooks = "dbt_platform_tooling.setup_tools:attach_precommit_hooks_app"
 generate-source-tables = "dbt_platform_tooling.generate_source_tables:main"
 sync-sources = "dbt_platform_tooling.sync_sources:main"
+create-snowflake-clone = "dbt_platform_tooling.snowflake_clone:create_main"
+destroy-snowflake-clone = "dbt_platform_tooling.snowflake_clone:destroy_main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
