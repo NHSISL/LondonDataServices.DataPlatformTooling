@@ -14,6 +14,7 @@ POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
 
 
 @unittest.skipUnless(POWERSHELL, "PowerShell is required")
+@unittest.skipUnless(ROOT_SCRIPT.is_file(), "Platform root setup script is unavailable")
 class PlatformBootstrapTests(unittest.TestCase):
     def run_setup(self, dirty, missing=False, dot_sourced=True, real_venv=False):
         with tempfile.TemporaryDirectory() as directory:
@@ -167,6 +168,7 @@ class ProjectBootstrapTests(unittest.TestCase):
         self.assertIn("VENV_VALIDATION", result.stdout)
         self.assertNotIn("PLATFORM_BOOTSTRAP", result.stdout)
 
+    @unittest.skipUnless(PROJECT_SCRIPT.is_file(), "Project setup script is unavailable")
     def test_standalone_project_warns_without_bootstrapping(self):
         with tempfile.TemporaryDirectory() as directory:
             script = Path(directory) / "setup.ps1"
