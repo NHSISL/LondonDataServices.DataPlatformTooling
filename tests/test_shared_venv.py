@@ -32,6 +32,8 @@ class SharedVenvTests(unittest.TestCase):
 
     def run_helper(self, venv, helper=HELPER):
         env = os.environ.copy()
+        env.pop("DBT_SNOWFLAKE_USER", None)
+        env.pop("DBT_DEV_SUFFIX", None)
         env["TEST_HELPER"] = str(helper)
         env["TEST_VENV"] = str(venv)
         return subprocess.run(
