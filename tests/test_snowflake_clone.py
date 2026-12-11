@@ -103,5 +103,6 @@ def test_dry_run_from_project_dir(tmp_path, monkeypatch, capsys):
         "p:\n  outputs:\n    dev:\n      type: snowflake\n      account: A\n      user: u\n      database: Z_DEV_X\n"
         "    cd-dev:\n      type: snowflake\n      database: DATAMARTS\n"
     )
+    monkeypatch.delenv("DBT_PROFILES_DIR", raising=False)
     assert sc.create_main(["dev", "--project-dir", str(tmp_path), "--dry-run"]) == 0
     assert 'CLONE "DATAMARTS"' in capsys.readouterr().out
