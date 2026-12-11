@@ -93,7 +93,7 @@ def _merge_precommit_config(repository_path: Path, shared_config_path: Path) -> 
 def _precommit_hook_is_current(
     hook_path: Path, config_path: Path, repository_path: Path, hook_type: str,
 ) -> bool:
-    if not hook_path.is_file():
+    if not hook_path.is_file() or (os.name != "nt" and not os.access(hook_path, os.X_OK)):
         return False
     content = hook_path.read_text(encoding="utf-8")
     relative_config = os.path.relpath(config_path, repository_path)
