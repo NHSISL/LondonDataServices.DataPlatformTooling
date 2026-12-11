@@ -40,6 +40,8 @@ def find_profile_name(project_dir: Path) -> str:
 
 
 def find_profiles_file(project_dir: Path, profiles_dir: Path | None) -> Path:
+    if profiles_dir is None and os.environ.get("DBT_PROFILES_DIR"):
+        profiles_dir = Path(os.environ["DBT_PROFILES_DIR"])
     candidates = [profiles_dir] if profiles_dir else [project_dir, Path.home() / ".dbt"]
     for directory in candidates:
         path = directory / "profiles.yml"
