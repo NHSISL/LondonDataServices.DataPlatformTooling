@@ -21,7 +21,7 @@ if (-not $pythonVersion) {
 $layout = Get-VenvLayout $VenvDir
 
 if (-not (Test-Path -LiteralPath $VenvDir) -and -not $UseExisting) {
-    $creator = if (Get-Command py -ErrorAction SilentlyContinue) { @('py', "-$pythonVersion") } else { @("python$pythonVersion") }
+    $creator = @(if (Get-Command py -ErrorAction SilentlyContinue) { @('py', "-$pythonVersion") } else { @("python$pythonVersion") })
     & $creator[0] @($creator | Select-Object -Skip 1) -m venv $VenvDir
     if ($LASTEXITCODE -ne 0) {
         throw "Creating the Python venv failed with exit code $LASTEXITCODE."
