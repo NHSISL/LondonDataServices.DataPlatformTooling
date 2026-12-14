@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
+import sysconfigimport tempfile
 import unittest
 
 import yaml
@@ -224,7 +224,7 @@ class DbtCatalogIntegrationTests(unittest.TestCase):
                 "{{ config(schema='OLIDS_PSEUDO', alias='PATIENT_DATE_FLAGS') }}\nselect 1 as ID\n",
                 encoding="utf-8",
             )
-            executable = Path(sys.executable).parent / ("dbt.exe" if os.name == "nt" else "dbt")
+            executable = Path(sysconfig.get_path("scripts")) / ("dbt.exe" if os.name == "nt" else "dbt")
             for command in (["run"], ["docs", "generate"]):
                 result = subprocess.run(
                     [str(executable), *command, "--project-dir", str(root), "--profiles-dir", str(root)],
