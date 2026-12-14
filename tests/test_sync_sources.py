@@ -5,7 +5,8 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import sysconfigimport tempfile
+import sysconfig
+import tempfile
 import unittest
 
 import yaml
