@@ -1,6 +1,7 @@
 """Create and destroy personal Snowflake zero-copy clones from a dbt project's profile."""
 
 import argparse
+import base64
 import os
 import re
 import sys
@@ -36,7 +37,7 @@ def find_profile_name(project_dir: Path) -> str:
     name = (yaml.safe_load(project_file.read_text(encoding="utf-8")) or {}).get("profile")
     if not name:
         raise ValueError(f"No 'profile' is set in {project_file}")
-    return name
+    return render(name)
 
 
 def find_profiles_file(project_dir: Path, profiles_dir: Path | None) -> Path:
@@ -88,7 +89,6 @@ def resolve(outputs: dict, target: str, lookup=_env_var) -> dict:
         raise ValueError(f"Refusing to use '{clone}': clone databases for '{target}' must start with {prefix}")
     if clone == source:
         raise ValueError("Clone and source databases are identical")
-        raise ValueError("Clone and source databases are identical")
 
     connection = {"account": render(config["account"], lookup), "user": render(config["user"], lookup)}
     for key in ("role", "warehouse"):
@@ -104,8 +104,14 @@ def resolve(outputs: dict, target: str, lookup=_env_var) -> dict:
 def _private_key_der(value: str) -> bytes:
     from cryptography.hazmat.primitives import serialization
 
-    pem = value.replace("\\n", "\n").encode()
-    key = serialization.load_pem_private_key(pem, password=None)
+    if "-----BEGIN" in value:
+        pem = value.replace("\\n", "\n").encode()
+        key = serialization.load_pem_private_key(pem, password=None)
+    else:
+        try:
+            key = serialization.load_der_private_key(base64.b64decode("".join(value.split()), validate=True), password=None)
+        except ValueError as error:
+            raise ValueError("private_key must be a PEM key or a base64-encoded DER key") from error
     return key.private_bytes(
         serialization.Encoding.DER, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
     )

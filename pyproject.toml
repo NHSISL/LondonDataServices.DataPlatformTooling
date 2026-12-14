@@ -28,6 +28,8 @@ dependencies = [
     "typer",
     "pre-commit",
     "PyYAML",
+    "Jinja2",
+    "cryptography",
     "ruamel.yaml>=0.18,<0.19",
 ]
 

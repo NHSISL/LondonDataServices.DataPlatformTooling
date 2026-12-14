@@ -9,8 +9,10 @@ elseif (-not [System.IO.Path]::IsPathRooted($VenvDir)) {
 }
 $VenvDir = [System.IO.Path]::GetFullPath($VenvDir)
 
-$required = @('Scripts\python.exe', 'Scripts\dbt.exe', 'Scripts\Activate.ps1')
-$missing = @($required | Where-Object { -not (Test-Path -LiteralPath (Join-Path $VenvDir $_) -PathType Leaf) })
+. (Join-Path $PSScriptRoot 'venv-layout.ps1')
+$layout = Get-VenvLayout $VenvDir
+$required = @($layout.Python, $layout.Dbt, $layout.Activate)
+$missing = @($required | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
 if ($missing.Count -gt 0) {
     . (Join-Path $platformRoot 'setup.ps1') -VenvDir $VenvDir -NoActivate
 }

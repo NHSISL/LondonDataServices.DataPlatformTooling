@@ -6,6 +6,8 @@ import sys
 import tempfile
 import unittest
 
+from venv_layout import exe
+
 
 TOOLING_ROOT = Path(__file__).resolve().parents[1]
 HELPER = TOOLING_ROOT / "scripts" / "use-platform-venv.ps1"
@@ -16,7 +18,7 @@ PYTHON_VERSION = (TOOLING_ROOT / "PYTHON_VERSION").read_text(encoding="utf-8").s
 def platform_python():
     if f"{sys.version_info.major}.{sys.version_info.minor}" == PYTHON_VERSION:
         return [sys.executable]
-    return ["py", f"-{PYTHON_VERSION}"]
+    return ["py", f"-{PYTHON_VERSION}"] if sys.platform == "win32" else [f"python{PYTHON_VERSION}"]
 
 
 def make_fake_venv(venv):
@@ -26,13 +28,19 @@ def make_fake_venv(venv):
         capture_output=True,
         text=True,
     )
-    (venv / "Scripts" / "dbt.exe").touch()
-    package = venv / "Lib" / "site-packages" / "dbt_platform_tooling"
-    package.mkdir()
+    exe(venv, "dbt").touch()
+    site_packages = subprocess.run(
+        [str(exe(venv, "python")), "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    package = Path(site_packages) / "dbt_platform_tooling"
+    package.mkdir(parents=True)
     (package / "__init__.py").touch()
 
 
-@unittest.skipUnless(sys.platform == "win32" and POWERSHELL, "Requires Windows PowerShell")
+@unittest.skipUnless(POWERSHELL, "PowerShell is required")
 class SharedVenvTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -92,6 +100,7 @@ class SharedVenvTests(unittest.TestCase):
         (tooling / "scripts").mkdir(parents=True)
         helper = tooling / "scripts" / HELPER.name
         shutil.copyfile(HELPER, helper)
+        shutil.copyfile(HELPER.with_name("venv-layout.ps1"), helper.with_name("venv-layout.ps1"))
         (tooling / "PYTHON_VERSION").write_text("0.0\n", encoding="utf-8")
         result = self.run_helper(self.venv, helper)
         self.assertNotEqual(result.returncode, 0)

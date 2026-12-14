@@ -6,6 +6,8 @@ import sys
 import tempfile
 import unittest
 
+from venv_layout import bin_dir, exe
+
 
 ROOT_SCRIPT = Path(__file__).resolve().parents[2] / "setup.ps1"
 PROJECT_HELPER = Path(__file__).resolve().parents[1] / "scripts" / "setup-project-dev.ps1"
@@ -30,7 +32,7 @@ class PlatformBootstrapTests(unittest.TestCase):
                 "$env:DBT_DEV_SUFFIX = 'TEST'\n"
                 "Write-Output 'DEV_SETUP'\n", encoding="utf-8"
             )
-            venv_scripts = root / "custom-venv" / "Scripts"
+            venv_scripts = bin_dir(root / "custom-venv")
             if real_venv:
                 subprocess.run(
                     [sys.executable, "-m", "venv", "--without-pip", str(root / "custom-venv")],
@@ -97,7 +99,6 @@ class PlatformBootstrapTests(unittest.TestCase):
         self.assertIn("SUFFIX=TEST", result.stdout)
         self.assertIn("DEACTIVATE_AVAILABLE", result.stdout)
 
-    @unittest.skipUnless(os.name == "nt", "Windows venv activation is required")
     def test_dot_sourced_setup_uses_real_venv_activation(self):
         result = self.run_setup(dirty=False, real_venv=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -120,7 +121,8 @@ class ProjectBootstrapTests(unittest.TestCase):
             root = Path(directory)
             scripts = root / "LondonDataServices.DataPlatformTooling" / "scripts"
             scripts.mkdir(parents=True)
-            shutil.copyfile(PROJECT_HELPER, scripts / PROJECT_HELPER.name)
+            for helper in (PROJECT_HELPER, PROJECT_HELPER.with_name("venv-layout.ps1")):
+                shutil.copyfile(helper, scripts / helper.name)
             (root / "setup.ps1").write_text(
                 "param([string]$VenvDir,[switch]$NoActivate)\n"
                 "if (-not $NoActivate) { throw 'Unexpected activation' }\n"
@@ -135,9 +137,9 @@ class ProjectBootstrapTests(unittest.TestCase):
             )
             venv = root / "venv"
             if existing:
-                venv_scripts = venv / "Scripts"
+                venv_scripts = bin_dir(venv)
                 venv_scripts.mkdir(parents=True)
-                for name in ("python.exe", "dbt.exe", "Activate.ps1"):
+                for name in (exe(venv, "python").name, exe(venv, "dbt").name, "Activate.ps1"):
                     (venv_scripts / name).touch()
             env = os.environ.copy()
             env.update(TEST_HELPER=str(scripts / PROJECT_HELPER.name), TEST_VENV=str(venv))

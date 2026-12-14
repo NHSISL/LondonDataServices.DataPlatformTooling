@@ -95,7 +95,10 @@ def _precommit_hook_is_current(
 ) -> bool:
     if not hook_path.is_file() or (os.name != "nt" and not os.access(hook_path, os.X_OK)):
         return False
-    content = hook_path.read_text(encoding="utf-8")
+    try:
+        content = hook_path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        return False
     relative_config = os.path.relpath(config_path, repository_path)
     args = shlex.join(["hook-impl", f"--config={relative_config}", f"--hook-type={hook_type}"])
     return (

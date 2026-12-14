@@ -84,6 +84,29 @@ def test_ci_target_clones_from_cd_with_key_pair():
     assert "authenticator" not in details["connection"]
 
 
+def test_ci_target_accepts_base64_der_key():
+    import base64
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    der = rsa.generate_private_key(65537, 2048).private_bytes(
+        serialization.Encoding.DER, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    )
+    assert sc._private_key_der(base64.b64encode(der).decode()) == der
+
+
+def test_invalid_private_key_gives_clear_error():
+    with pytest.raises(ValueError, match="PEM key or a base64-encoded DER"):
+        sc._private_key_der("not a key")
+
+
+def test_templated_profile_name_is_rendered(tmp_path, monkeypatch):
+    (tmp_path / "dbt_project.yml").write_text("name: x\nprofile: \"{{ env_var('PROFILE_X') }}\"\n")
+    monkeypatch.setenv("PROFILE_X", "p")
+    assert sc.find_profile_name(tmp_path) == "p"
+
+
 def test_ci_target_refuses_original_database():
     outputs = {
         "ci-dev": {"type": "snowflake", "database": "DATAMARTS"},

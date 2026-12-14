@@ -41,6 +41,17 @@ class AttachPrecommitHooksTests(unittest.TestCase):
                 self.assertTrue(commit_msg.is_file())
 
 
+class StaleHookTests(unittest.TestCase):
+    def test_non_utf8_hook_is_treated_as_stale(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            hook = root / "pre-commit"
+            hook.write_bytes(b"#!/bin/sh\n# caf\xe9 legacy hook\n")
+            self.assertFalse(
+                setup_tools._precommit_hook_is_current(hook, root / "config.yaml", root, "pre-commit")
+            )
+
+
 class UpdateInfisicalTests(unittest.TestCase):
     @patch("dbt_platform_tooling.setup_tools.subprocess.run")
     @patch("dbt_platform_tooling.setup_tools.platform.system", return_value="Windows")

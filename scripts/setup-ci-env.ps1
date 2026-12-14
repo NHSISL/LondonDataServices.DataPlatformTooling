@@ -23,6 +23,7 @@ if ($missing.Count -gt 0) {
 Write-Host "CI environment validated for $Target."
 
 if ($VenvDir) {
+    . (Join-Path $PSScriptRoot 'venv-layout.ps1')
     $toolingRoot = Split-Path -Parent $PSScriptRoot
     $version = (Get-Content -LiteralPath (Join-Path $toolingRoot 'PYTHON_VERSION') -Raw).Trim()
     $actualVersion = & $Python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
@@ -39,11 +40,7 @@ if ($VenvDir) {
             throw "Creating the CI virtual environment failed with exit code $LASTEXITCODE."
         }
     }
-    $pythonPath = if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
-        Join-Path $VenvDir 'Scripts\python.exe'
-    } else {
-        Join-Path (Join-Path $VenvDir 'bin') 'python'
-    }
+    $pythonPath = (Get-VenvLayout $VenvDir).Python
     if (-not (Test-Path -LiteralPath $pythonPath -PathType Leaf)) {
         throw "The CI virtual environment is incomplete: $pythonPath"
     }

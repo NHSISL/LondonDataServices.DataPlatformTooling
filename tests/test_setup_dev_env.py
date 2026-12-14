@@ -6,12 +6,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from venv_layout import bin_dir, exe
+
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "setup-dev-env.ps1"
 POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
 
 
-@unittest.skipUnless(os.name == "nt" and POWERSHELL, "Windows PowerShell is required")
+@unittest.skipUnless(POWERSHELL, "PowerShell is required")
 class DeveloperSetupTests(unittest.TestCase):
     def test_repairs_missing_dependencies_once_and_reuses_snowflake_configuration(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -20,11 +22,13 @@ class DeveloperSetupTests(unittest.TestCase):
             scripts = tooling / "scripts"
             scripts.mkdir(parents=True)
             shutil.copyfile(SCRIPT, scripts / SCRIPT.name)
+            shutil.copyfile(SCRIPT.with_name("venv-layout.ps1"), scripts / "venv-layout.ps1")
             (tooling / "PYTHON_VERSION").write_text(
                 f"{sys.version_info.major}.{sys.version_info.minor}\n", encoding="utf-8"
             )
             (scripts / "use-platform-venv.ps1").write_text(
-                "param([string]$VenvDir)\n$venvPython = Join-Path $VenvDir 'Scripts\\python.exe'\n",
+                "param([string]$VenvDir)\n. (Join-Path $PSScriptRoot 'venv-layout.ps1')\n"
+                "$venvPython = (Get-VenvLayout $VenvDir).Python\n",
                 encoding="utf-8",
             )
             venv = root / "venv"
@@ -32,8 +36,8 @@ class DeveloperSetupTests(unittest.TestCase):
                 [sys.executable, "-m", "venv", "--without-pip", str(venv)],
                 check=True, capture_output=True, text=True,
             )
-            venv_scripts = venv / "Scripts"
-            hook_command = venv_scripts / "attach-precommit-hooks.exe"
+            venv_scripts = bin_dir(venv)
+            hook_command = exe(venv, "attach-precommit-hooks")
             checker = tooling / "src" / "dbt_platform_tooling" / "check_dev_env.py"
             checker.parent.mkdir(parents=True)
             checker.write_text(
@@ -61,13 +65,19 @@ class DeveloperSetupTests(unittest.TestCase):
                 DBT_DEV_SUFFIX="DEV",
                 PYTHONPATH=str(fake_modules),
             )
-            command = r"""
-                $ErrorActionPreference = 'Stop'
-                function infisical {}
-                Set-Item -Path ("function:" + $env:TEST_HOOKS) -Value {
+            if sys.platform == "win32":
+                hook_stub = r"""Set-Item -Path ("function:" + $env:TEST_HOOKS) -Value {
                     Add-Content $env:TEST_LOG 'hooks'
                     $global:LASTEXITCODE = 0
-                }
+                }"""
+            else:
+                hook_command.write_text('#!/bin/sh\necho hooks >> "$TEST_LOG"\n', encoding="utf-8")
+                hook_command.chmod(0o755)
+                hook_stub = ""
+            command = f"""
+                $ErrorActionPreference = 'Stop'
+                function infisical {{}}
+                {hook_stub}
                 . $env:TEST_SCRIPT -VenvDir $env:TEST_VENV -UseExisting
                 . $env:TEST_SCRIPT -VenvDir $env:TEST_VENV -UseExisting
             """

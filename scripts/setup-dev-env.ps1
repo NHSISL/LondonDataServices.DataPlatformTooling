@@ -17,13 +17,17 @@ if (-not $pythonVersion) {
     throw "PYTHON_VERSION must contain a Python major.minor version."
 }
 
+. (Join-Path $PSScriptRoot 'venv-layout.ps1')
+$layout = Get-VenvLayout $VenvDir
+
 if (-not (Test-Path -LiteralPath $VenvDir) -and -not $UseExisting) {
-    py "-$pythonVersion" -m venv $VenvDir
+    $creator = if (Get-Command py -ErrorAction SilentlyContinue) { @('py', "-$pythonVersion") } else { @("python$pythonVersion") }
+    & $creator[0] @($creator | Select-Object -Skip 1) -m venv $VenvDir
     if ($LASTEXITCODE -ne 0) {
         throw "Creating the Python venv failed with exit code $LASTEXITCODE."
     }
 }
-$python = Join-Path $VenvDir 'Scripts\python.exe'
+$python = $layout.Python
 if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
     throw "The venv at '$VenvDir' is incomplete. Choose another -VenvDir or repair it."
 }
@@ -32,7 +36,7 @@ if ($LASTEXITCODE -ne 0 -or $actualVersion -ne $pythonVersion) {
     throw "The venv at '$VenvDir' must use Python $pythonVersion; it was not removed."
 }
 
-$checkDevEnv = Join-Path $toolingRoot 'src\dbt_platform_tooling\check_dev_env.py'
+$checkDevEnv = Join-Path (Join-Path (Join-Path $toolingRoot 'src') 'dbt_platform_tooling') 'check_dev_env.py'
 & $python $checkDevEnv $toolingRoot
 if ($LASTEXITCODE -eq 2) {
     & $python -m pip install -e "${toolingRoot}[dev]"
@@ -51,9 +55,9 @@ elseif ($LASTEXITCODE -ne 0) {
 . (Join-Path $PSScriptRoot 'use-platform-venv.ps1') -VenvDir $VenvDir
 $oldPath = $env:PATH
 try {
-    $env:PATH = "$(Join-Path $VenvDir 'Scripts')$([System.IO.Path]::PathSeparator)$oldPath"
+    $env:PATH = "$($layout.Bin)$([System.IO.Path]::PathSeparator)$oldPath"
     if (-not (Get-Command infisical -ErrorAction SilentlyContinue)) {
-        & (Join-Path $VenvDir 'Scripts\install-infisical.exe')
+        & (Join-Path $layout.Bin "install-infisical$($layout.Suffix)")
         if ($LASTEXITCODE -ne 0) {
             throw "install-infisical failed with exit code $LASTEXITCODE."
         }
@@ -61,7 +65,7 @@ try {
     if (-not (Get-Command infisical -ErrorAction SilentlyContinue)) {
         Write-Warning "Infisical is not on PATH; secret scanning cannot run until it is available."
     }
-    & (Join-Path $VenvDir 'Scripts\attach-precommit-hooks.exe') --root $platformRoot
+    & (Join-Path $layout.Bin "attach-precommit-hooks$($layout.Suffix)") --root $platformRoot
     if ($LASTEXITCODE -ne 0) {
         throw "attach-precommit-hooks failed with exit code $LASTEXITCODE."
     }
