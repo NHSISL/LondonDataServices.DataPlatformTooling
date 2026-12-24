@@ -148,6 +148,23 @@ stages:
               SecretsFilter: 'SVC-DEV-ACCOUNT-PIPELINE-ACCOUNT, SVC-DEV-ACCOUNT-PIPELINE-USER, SVC-DEV-ACCOUNT-PIPELINE-PRIVATE-KEY, SVC-PID-ACCOUNT-PIPELINE-ACCOUNT, SVC-PID-ACCOUNT-PIPELINE-USER, SVC-PID-ACCOUNT-PIPELINE-PRIVATE-KEY'
               RunAsPreJob: true
 
+          - script: |
+              set -e
+              PROFILES_DIR="$(Pipeline.Workspace)/$(datamartCheckoutPath)/${{ parameters.p_datamart_profiles_dir }}"
+              PROJECT_DIR="$(Pipeline.Workspace)/$(datamartCheckoutPath)/${{ parameters.p_datamart_working_dir }}"
+              echo "Checking profiles.yml:"
+              test -f "$PROFILES_DIR/profiles.yml"
+              echo "profiles.yml exists"
+              echo "Checking dbt_project.yml:"
+              test -f "$PROJECT_DIR/dbt_project.yml"
+              echo "dbt_project.yml exists"
+              echo "Checking dbt profile configuration:"
+              grep '^profile:' "$PROJECT_DIR/dbt_project.yml"
+              echo "Checking selected target:"
+              echo "cd-${{ parameters.p_dbt_target }}"
+            displayName: Validate dbt configuration
+            continueOnError: false
+
           # Transform data
           - script: |
               source venv/bin/activate
@@ -181,8 +198,8 @@ stages:
                   \"filename_date_precision\": \"standard\"
                 }" \
                 -t cd-${{ parameters.p_dbt_target }} \
-                --project-dir $(datamartCheckoutPath)/${{ parameters.p_datamart_working_dir }} \
-                --profiles-dir $(datamartCheckoutPath)/${{ parameters.p_datamart_profiles_dir }}
+                --project-dir "$(Pipeline.Workspace)/$(datamartCheckoutPath)/${{ parameters.p_datamart_working_dir }}" \
+                --profiles-dir "$(Pipeline.Workspace)/$(datamartCheckoutPath)/${{ parameters.p_datamart_profiles_dir }}"
             displayName: Export data to Azure storage
             condition: eq(${{ parameters.p_export_data }}, true)
             continueOnError: false
