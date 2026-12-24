@@ -21,7 +21,7 @@ parameters:
   - name: p_datamart_profiles_dir
     displayName: Profiles directory for dbt
     type: string
-    default: DATAMARTS/pipelines
+    default: DATAMARTS
   - name: p_transform_data
     displayName: Build dbt models for data mart transformation
     type: boolean
@@ -155,7 +155,7 @@ stages:
                 -s tag:${{ parameters.p_datamart_tag }} \
                 --project-dir "$(Pipeline.Workspace)/$(datamartCheckoutPath)/${{ parameters.p_datamart_working_dir }}" \
                 --profiles-dir "$(Pipeline.Workspace)/$(datamartCheckoutPath)/${{ parameters.p_datamart_profiles_dir }}" \
-                -t ${{ parameters.p_dbt_target }}
+                -t cd-${{ parameters.p_dbt_target }}
             displayName: Transform data mart models
             condition: eq(${{ parameters.p_transform_data }}, true)
             continueOnError: false
@@ -180,7 +180,7 @@ stages:
                   \"table_pattern\": \"${{ parameters.p_table_pattern }}\",
                   \"filename_date_precision\": \"standard\"
                 }" \
-                -t ${{ parameters.p_dbt_target }} \
+                -t cd-${{ parameters.p_dbt_target }} \
                 --project-dir $(datamartCheckoutPath)/${{ parameters.p_datamart_working_dir }} \
                 --profiles-dir $(datamartCheckoutPath)/${{ parameters.p_datamart_profiles_dir }}
             displayName: Export data to Azure storage
