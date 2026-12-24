@@ -81,9 +81,18 @@ stages:
             path: $(datamartCheckoutPath)
             fetchDepth: 1
 
+          - script: |
+              echo "Pipeline workspace: $(Pipeline.Workspace)"
+              echo "Default working directory: $(System.DefaultWorkingDirectory)"
+              echo "Tooling repository contents:"
+              ls -la "$(Pipeline.Workspace)/$(toolingRepoCheckoutPath)"
+            displayName: Debug repository paths
+            continueOnError: false
+
           # Read Python version from tooling package
           - script: |
-              PYTHON_VERSION=$(cat $(toolingRepoCheckoutPath)/PYTHON_VERSION)
+              set -e
+              PYTHON_VERSION=$(cat "$(Pipeline.Workspace)/$(toolingRepoCheckoutPath)/PYTHON_VERSION")
               echo "##vso[task.setvariable variable=pythonVersion]$PYTHON_VERSION"
             displayName: Read Python version from tooling package
             continueOnError: false
@@ -108,7 +117,7 @@ stages:
               python -m pip install --upgrade pip
 
               echo "Installing dbt-platform-tooling package..."
-              cd $(toolingRepoCheckoutPath)
+              cd "$(Pipeline.Workspace)/$(toolingRepoCheckoutPath)"
               python -m pip install -e .
               cd -
 
@@ -126,7 +135,7 @@ stages:
           # Install datamart-specific dbt dependencies
           - script: |
               source venv/bin/activate
-              dbt deps --project-dir $(datamartCheckoutPath)/${{ parameters.p_datamart_working_dir }}
+              dbt deps --project-dir "$(Pipeline.Workspace)/$(datamartCheckoutPath)/${{ parameters.p_datamart_working_dir }}"
             displayName: Install dbt dependencies for datamart
             continueOnError: false
 
@@ -144,8 +153,8 @@ stages:
               source venv/bin/activate
               dbt run \
                 -s tag:${{ parameters.p_datamart_tag }} \
-                --project-dir $(datamartCheckoutPath)/${{ parameters.p_datamart_working_dir }} \
-                --profiles-dir $(datamartCheckoutPath)/${{ parameters.p_datamart_profiles_dir }} \
+                --project-dir "$(Pipeline.Workspace)/$(datamartCheckoutPath)/${{ parameters.p_datamart_working_dir }}" \
+                --profiles-dir "$(Pipeline.Workspace)/$(datamartCheckoutPath)/${{ parameters.p_datamart_profiles_dir }}" \
                 -t ${{ parameters.p_dbt_target }}
             displayName: Transform data mart models
             condition: eq(${{ parameters.p_transform_data }}, true)
