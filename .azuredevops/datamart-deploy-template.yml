@@ -152,6 +152,12 @@ stages:
               set -e
               PROFILES_DIR="$(Pipeline.Workspace)/$(datamartCheckoutPath)/${{ parameters.p_datamart_profiles_dir }}"
               PROJECT_DIR="$(Pipeline.Workspace)/$(datamartCheckoutPath)/${{ parameters.p_datamart_working_dir }}"
+              echo "Project directory: $PROJECT_DIR"
+              echo "Project directory contains:"
+              ls "$PROJECT_DIR"
+              echo "Profiles directory: $PROFILES_DIR"
+              echo "Profiles directory contains:"
+              ls "$PROFILES_DIR"
               echo "Checking profiles.yml:"
               test -f "$PROFILES_DIR/profiles.yml"
               echo "profiles.yml exists"
